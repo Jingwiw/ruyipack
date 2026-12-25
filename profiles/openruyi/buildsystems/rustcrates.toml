@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
+# SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
+# SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
+# Stage actions follow rust-rpm-macros 0.5 (openRuyi
+# SPECS/rust-rpm-macros/rust-rpm-macros.spec). The crate provider's tags and
+# globals come from the Rust ecosystem frontend; RuyiPack renders them.
+name = "rustcrates"
+build-requires = ["rust-rpm-macros"]
+
+[[stages]]
+name = "prep"
+action = "%autosetup -C -p1"
+
+[[stages]]
+name = "build"
+action = "%{rustcrates_dynspec_helper} \"%{_sourcedir}\""
+
+[[stages]]
+name = "install"
+action = "%rust_install_crate"

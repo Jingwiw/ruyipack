@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
 // SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
 // SPDX-FileContributor: Jingwiw <wangjingwei@iscas.ac.cn>
+// SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
 //
 // SPDX-License-Identifier: MulanPSL-2.0
 
@@ -38,12 +39,14 @@ pub(crate) struct StageAction {
     pub(crate) full_note: Option<String>,
 }
 
-const SOURCES: [&str; 3] = [
+const SOURCES: [&str; 5] = [
     include_str!("../../profiles/openruyi/buildsystems/autotools.toml"),
     include_str!("../../profiles/openruyi/buildsystems/cmake.toml"),
     include_str!("../../profiles/openruyi/buildsystems/meson.toml"),
+    include_str!("../../profiles/openruyi/buildsystems/rustcrates.toml"),
+    include_str!("../../profiles/openruyi/buildsystems/pyproject.toml"),
 ];
-static CONTRACTS: LazyLock<[Contract; 3]> = LazyLock::new(|| {
+static CONTRACTS: LazyLock<[Contract; 5]> = LazyLock::new(|| {
     SOURCES.map(|source| toml::from_str(source).expect("embedded contract must be valid"))
 });
 

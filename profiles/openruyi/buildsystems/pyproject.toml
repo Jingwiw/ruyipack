@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
+# SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
+# SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
+# Stage actions follow openRuyi's pyproject-rpm-macros package. The Python
+# ecosystem frontend supplies the package metadata; RuyiPack renders the SPEC.
+name = "pyproject"
+build-requires = ["pyproject-rpm-macros", "pkgconfig(python3)"]
+
+[[stages]]
+name = "generate_buildrequires"
+action = "%pyproject_buildrequires"
+
+[[stages]]
+name = "build"
+action = "%pyproject_wheel"
+
+[[stages]]
+name = "install"
+action = "%pyproject_install"
+
+[[stages]]
+name = "check"
+action = "%pyproject_check_import"

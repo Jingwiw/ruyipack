@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
+# SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
+# SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
+[spec]
+copyright-years = "2026"
+contributors = ["Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>"]
+
+[spec.globals]
+srcname = "requests"
+
+[package]
+name = "python-requests"
+version = "2.32.3"
+summary = "Python HTTP for Humans"
+license = "Apache-2.0"
+url = "https://github.com/psf/requests"
+description = "Requests** is a simple, yet elegant, HTTP library."
+provides = ["python3-%{srcname} = %{version}-%{release}"]
+statements = ["%python_provide python3-%{srcname}"]
+noarch = true
+
+[package.files]
+lists = ["%{pyproject_files}"]
+
+[sources.0]
+url = "https://files.pythonhosted.org/packages/63/70/2bf7780ad2d390a8d301ad0b550f1581eadbd9a20f896afe06353c2a2913/requests-2.32.3.tar.gz"
+sha256 = "55365417734eb18255590a9ff9eb97e9e1da868d4ccd6402399eaf68af20a760"
+
+[build]
+system = "pyproject"
+
+[build.stages.install]
+options = ["-l %{srcname}"]
+
+[build.stages.generate_buildrequires]
+replace = "%pyproject_buildrequires"
+
+[build-requires]
+rpm = [
+    "pyproject-rpm-macros",
+    "pkgconfig(python3)",
+]

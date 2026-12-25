@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
 // SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
 // SPDX-FileContributor: Jingwiw <wangjingwei@iscas.ac.cn>
+// SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
 //
 // SPDX-License-Identifier: MulanPSL-2.0
 
@@ -18,12 +19,14 @@ use crate::render::{
 };
 use rpm_spec::{
     ast::{
-        BuildScriptKind, BuildScriptPlacement, ChangelogItem, CommentStyle, FileDirective,
-        FilesContent, PackageName, PreambleContent, PreambleItem, Section, Span, SpecItem,
-        SubpkgRef, Tag, TagValue, Text, TextSegment,
+        BuildScriptKind, BuildScriptPlacement, ChangelogItem, CommentStyle, ConditionalMacro,
+        FileDirective, FilesContent, MacroDef, MacroDefKind, MacroKind, MacroRef, PackageName,
+        PreambleContent, PreambleItem, Section, Span, SpecItem, SubpkgRef, Tag, TagValue, Text,
+        TextSegment,
     },
     parser::{ParserState, deps::parse_dep_expr},
 };
+use std::collections::BTreeMap;
 
 type ExpectedTag = (Tag, Option<&'static str>, TagValue);
 
@@ -48,6 +51,8 @@ pub(crate) fn run(
     }
 
     let mut tags = expected_tags(manifest, profile)?;
+    let mut globals = manifest.spec.globals.clone();
+    let mut statements = manifest.package.statements.clone();
 
     let mut patch_order = manifest.patches.iter().map(|(number, _)| *number);
     let mut comments = Vec::new();
@@ -86,10 +91,16 @@ pub(crate) fn run(
             }
             SpecItem::Section(section) => sections.push(section.as_ref()),
             SpecItem::Blank => {}
+            SpecItem::MacroDef(definition) => verify_global(definition, &mut globals)?,
+            SpecItem::Statement(statement) => {
+                verify_statement(statement, &mut statements)?;
+            }
             _ => return Err(mismatch("top-level items")),
         }
     }
     check(tags.is_empty(), "missing main-package tags")?;
+    check(globals.is_empty(), "spec.globals")?;
+    check(statements.is_empty(), "package.statements")?;
 
     check(
         comments
@@ -99,6 +110,57 @@ pub(crate) fn run(
         "SPEC metadata",
     )?;
     verify_sections(sections, source, manifest, profile)
+}
+
+fn verify_global(
+    definition: &MacroDef<Span>,
+    globals: &mut BTreeMap<String, String>,
+) -> Result<(), RenderError> {
+    let field = format!("spec.globals.{}", definition.name);
+    let value = globals
+        .remove(&definition.name)
+        .ok_or_else(|| mismatch(&field))?;
+    check(
+        definition.kind == MacroDefKind::Global
+            && definition.opts.is_none()
+            && definition.global
+            && !definition.eager
+            && !definition.literal
+            && !definition.one_shot,
+        &field,
+    )?;
+    check(definition.body == text(&value)?, &field)
+}
+
+fn verify_statement(statement: &MacroRef, statements: &mut Vec<String>) -> Result<(), RenderError> {
+    let position = statements
+        .iter()
+        .position(|value| matches_statement(statement, value))
+        .ok_or_else(|| mismatch("package.statements"))?;
+    statements.remove(position);
+    Ok(())
+}
+
+fn matches_statement(statement: &MacroRef, value: &str) -> bool {
+    let Some(rest) = value.strip_prefix('%') else {
+        return false;
+    };
+    let name_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+    let (name, args) = rest.split_at(name_end);
+    let args = args.trim();
+    let args = if args.is_empty() {
+        Vec::new()
+    } else {
+        let Ok(text) = text(args) else {
+            return false;
+        };
+        vec![text]
+    };
+    statement.kind == MacroKind::Plain
+        && statement.name == name
+        && statement.conditional == ConditionalMacro::None
+        && statement.with_value.is_none()
+        && statement.args == args
 }
 
 fn verify_sections(
@@ -424,6 +486,7 @@ fn build_scripts<'a>(
             Stage::Build => BuildScriptKind::Build,
             Stage::Install => BuildScriptKind::Install,
             Stage::Check => BuildScriptKind::Check,
+            Stage::GenerateBuildRequires => BuildScriptKind::GenerateBuildRequires,
         };
         for (name, expected_placement, script) in [
             (

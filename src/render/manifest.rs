@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
 // SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
 // SPDX-FileContributor: Jingwiw <wangjingwei@iscas.ac.cn>
+// SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
 //
 // SPDX-License-Identifier: MulanPSL-2.0
 
@@ -79,6 +80,11 @@ struct PackageInput {
     requires: Vec<String>,
     #[serde(default)]
     provides: Vec<String>,
+    /// Plain top-level macro statements rendered after Provides and before
+    /// `%description`. Used by language-ecosystem frontends for policy macros
+    /// such as `%python_provide`; braces and control flow are not accepted.
+    #[serde(default)]
+    statements: Vec<String>,
     /// Architecture-independent package; arbitrary `BuildArch` lists are not supported.
     #[serde(default)]
     noarch: bool,
@@ -129,6 +135,8 @@ pub(crate) struct Package {
     pub(crate) url: String,
     pub(crate) vcs: Vcs,
     pub(crate) noarch: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) statements: Vec<String>,
     pub(crate) body: PackageBody,
 }
 
@@ -146,6 +154,10 @@ pub(crate) struct PackageBody {
 pub(crate) struct SpecMetadata {
     pub(crate) copyright_years: String,
     pub(crate) contributors: Vec<String>,
+    /// Literal `%global` definitions emitted before the main package tags.
+    /// Names are validated as macro identifiers; values remain single-line text.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) globals: BTreeMap<String, String>,
 }
 #[derive(Serialize)]
 #[serde(tag = "kind", content = "url", rename_all = "kebab-case")]
@@ -260,6 +272,9 @@ pub(crate) enum Stage {
     Build,
     Install,
     Check,
+    /// `%generate_buildrequires`, after the other build scripts.
+    #[serde(rename = "generate_buildrequires")]
+    GenerateBuildRequires,
 }
 
 impl Stage {
@@ -270,6 +285,7 @@ impl Stage {
             Self::Build => "build",
             Self::Install => "install",
             Self::Check => "check",
+            Self::GenerateBuildRequires => "generate_buildrequires",
         }
     }
 }
@@ -460,6 +476,22 @@ fn resolve(mut input: ManifestInput) -> Result<Manifest, RenderError> {
                 .map_err(|reason| invalid("spec.contributors", reason)),
         );
     }
+    for (name, value) in &input.spec.globals {
+        if name.is_empty()
+            || !name
+                .bytes()
+                .next()
+                .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+            || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        {
+            record(Err(invalid(
+                &format!("spec.globals.{name}"),
+                "expected an RPM macro name",
+            )));
+            continue;
+        }
+        record(validate_single_line(&format!("spec.globals.{name}"), value));
+    }
     record(crate::check::metadata::Field::Name.validate(&package.name));
     record(crate::check::metadata::Field::Version.validate(&package.version));
     record(validate_single_line("package.license", &package.license));
@@ -481,6 +513,12 @@ fn resolve(mut input: ManifestInput) -> Result<Manifest, RenderError> {
     }
     for requirement in &build_requires.rpm {
         record(validate_single_line("build-requires.rpm", requirement));
+    }
+    for (index, statement) in package.statements.iter().enumerate() {
+        record(validate_statement(
+            &format!("package.statements.{index}"),
+            statement,
+        ));
     }
     errors.extend(validate_body(
         "package",
@@ -526,6 +564,7 @@ fn resolve(mut input: ManifestInput) -> Result<Manifest, RenderError> {
             url: input.package.url,
             vcs,
             noarch: input.package.noarch,
+            statements: input.package.statements,
             body: PackageBody {
                 summary: input.package.summary,
                 description: input.package.description,
@@ -749,6 +788,28 @@ fn validate_local_path(field: &str, path: &str) -> Result<(), String> {
 
 fn validate_single_line(field: &str, value: &str) -> Result<(), String> {
     crate::spec_metadata::validate_single_line(value).map_err(|reason| format!("{field}: {reason}"))
+}
+
+/// Only plain top-level macro calls are representable. Definitions belong in
+/// `spec.globals`; conditional and braced expressions stay native SPEC text.
+fn validate_statement(field: &str, value: &str) -> Result<(), String> {
+    validate_single_line(field, value)?;
+    let rest = value
+        .strip_prefix('%')
+        .ok_or_else(|| format!("{field}: expected a top-level macro statement"))?;
+    let name = rest.split_whitespace().next().unwrap_or_default();
+    if name.is_empty()
+        || !name
+            .bytes()
+            .next()
+            .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+        || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    {
+        return Err(format!(
+            "{field}: expected a plain macro statement with a bare macro name"
+        ));
+    }
+    Ok(())
 }
 
 /// Generation has an HTTPS-only policy; editing existing HTTP sources is supported.

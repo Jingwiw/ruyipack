@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
+# SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
+# SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
+[spec]
+copyright-years = "2026"
+contributors = ["Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>"]
+
+[spec.globals]
+crate_name = "itoa"
+full_version = "1.0.17"
+pkgname = "itoa-1"
+
+[package]
+name = "rust-itoa-1"
+version = "1.0.17"
+summary = 'Rust crate "itoa"'
+license = "MIT OR Apache-2.0"
+url = "https://github.com/dtolnay/itoa"
+description = 'Source code for takopackized Rust crate "itoa"'
+provides = ["crate(%{pkgname}) = %{version}"]
+noarch = true
+
+[package.vcs]
+git = "https://github.com/dtolnay/itoa"
+
+[package.files]
+entries = ["%{_datadir}/cargo/registry/%{crate_name}-%{version}/"]
+
+[sources.0]
+url = "https://static.crates.io/crates/itoa/itoa-1.0.17.crate#/rust-itoa-1-1.0.17.tar.gz"
+sha256 = "92ecc6618181def0457392ccd0ee51198e065e016d1d527a7ac1b6dc7c1f09d2"
+
+[build]
+system = "rustcrates"
+
+[build-requires]
+rpm = ["rust-rpm-macros"]
+
+[subpackages."rust-itoa-1+default"]
+full-name = true
+summary = 'Fast integer primitive to string conversion - feature "default"'
+description = 'This metapackage enables feature "default" for the Rust itoa crate, by pulling in any additional dependencies needed by that feature.'
+requires = ["crate(%{pkgname}) = %{version}"]
+provides = ["crate(%{pkgname}/default) = %{version}"]
+
+[subpackages."rust-itoa-1+no-panic"]
+full-name = true
+summary = 'Fast integer primitive to string conversion - feature "no-panic"'
+description = 'This metapackage enables feature "no-panic" for the Rust itoa crate, by pulling in any additional dependencies needed by that feature.'
+requires = [
+    "crate(%{pkgname}) = %{version}",
+    "crate(no-panic-0.1/default) >= 0.1.0",
+]
+provides = ["crate(%{pkgname}/no-panic) = %{version}"]

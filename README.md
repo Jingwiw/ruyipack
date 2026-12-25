@@ -2,6 +2,7 @@
 SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
 SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
 SPDX-FileContributor: Jingwiw <wangjingwei@iscas.ac.cn>
+SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
 
 SPDX-License-Identifier: MulanPSL-2.0
 -->
@@ -75,6 +76,25 @@ Generation downloads Sources with missing digests unless you select `--offline`.
 
 See [task plans](docs/tasks.md) to apply fixes, validate packages and collect a successful subset.
 
+### Import a crate or PyPI package
+
+TakoPack language frontends fetch upstream ecosystem metadata; RuyiPack writes
+authoring TOML and renders the SPEC:
+
+```sh
+ruyipack new serde --from-crate serde@1.0.228
+ruyipack gen serde --apply
+
+ruyipack new requests --from-pypi requests@2.32.3
+ruyipack gen requests --apply
+```
+
+`--from-crate` and `--from-pypi` accept `NAME` or `NAME@VERSION`. They need
+network access and a new WORK. Generated TOML records the upstream Source URL
+and SHA-256 for review; `gen` still performs RuyiPack static checks and renders
+with the embedded profile. Run [the demo](docs/takopack-demo.zh-CN.md) to import
+several crates and PyPI packages end to end.
+
 ## Choose the operation
 
 WORK is a named package development area. All named commands use its saved package binding.
@@ -82,7 +102,7 @@ WORK is a named package development area. All named commands use its saved packa
 | Task | Command |
 | --- | --- |
 | Initialize workspace configuration | `init [PATH]` |
-| Create an area or import a recipe | `new WORK` |
+| Create an area, import a recipe or fetch an online crate/PyPI package | `new WORK` |
 | Edit recipe files directly | `open WORK` |
 | Edit authoring TOML | `open WORK --authoring` |
 | Change selected SPEC fields | `edit WORK` |
@@ -130,6 +150,8 @@ Static zsh completion stops after the variadic WORK argument.
 - [Command and manifest reference](docs/reference.md): inputs, checks, file safety and machine reports.
 - [Build guide](docs/build.md): environment setup, retained results and cleanup.
 - [Design and development](docs/design.md): ownership, policy sources, tests and contributor gates.
+- [TakoPack import demo](docs/takopack-demo.zh-CN.md): online source to authoring TOML to SPEC.
+- [Generated TakoPack examples](examples/takopack-demo/README.md): reviewable TOML/SPEC pairs.
 - [Example manifest](examples/ed/ed.toml).
 
 Use `--format toml` for machine reports and `--debug` for internal diagnostics on stderr.

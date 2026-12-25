@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
 // SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
 // SPDX-FileContributor: Jingwiw <wangjingwei@iscas.ac.cn>
+// SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
 //
 // SPDX-License-Identifier: MulanPSL-2.0
 
@@ -433,6 +434,30 @@ fn subpackage_facts_are_verified_independently_of_the_main_package() {
             ("%files meta\n", "%files meta\n/usr/share/unexpected\n"),
         ],
     );
+}
+
+#[test]
+fn ecosystem_globals_statements_and_generate_buildrequires_round_trip() {
+    let input = MANIFEST
+        .replace(
+            "[package]\n",
+            "[spec.globals]\ncrate_name = \"ed\"\n\n[package]\n",
+        )
+        .replace(
+            "[package]\nname = \"ed\"\n",
+            "[package]\nname = \"ed\"\nstatements = [\"%python_provide python3-%{name}\"]\n",
+        )
+        + "\n[build.stages.generate_buildrequires]\nreplace = \"%pyproject_buildrequires\"\n";
+    let manifest = manifest::parse(&input).unwrap();
+    let profile = profile::load();
+    let rendered = spec::render(&manifest, profile);
+    assert!(rendered.contains("%global crate_name ed"));
+    assert!(rendered.contains("%python_provide python3-%{name}"));
+    assert!(rendered.contains("%generate_buildrequires\n%pyproject_buildrequires"));
+    assert!(run(&ParsedSpec::parse(&rendered), &manifest, profile).is_ok());
+
+    let missing = rendered.replace("%global crate_name ed\n", "");
+    rejected(&manifest, &missing);
 }
 
 #[test]
