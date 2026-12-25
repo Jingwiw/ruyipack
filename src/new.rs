@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
 // SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
 // SPDX-FileContributor: Jingwiw <wangjingwei@iscas.ac.cn>
+// SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
 //
 // SPDX-License-Identifier: MulanPSL-2.0
 
 //! Package authoring inputs in named development areas.
 
 mod spec_import;
+mod takopack;
 
 use crate::{file_output, output_cli, workspace};
 use askama::Template;
@@ -22,6 +24,7 @@ use std::{
 The authoring TOML is outside the recipe directory and Git.\n\
 --from-toml copies an existing authoring TOML unchanged; its package.name supplies the package binding.\n\
 --from-dir imports a package directory; --from-spec imports only one SPEC and editable fields while retaining the original SPEC.\n\
+--from-crate and --from-pypi fetch an online crate or PyPI sdist through TakoPack and generate authoring TOML.\n\
 Preview with --stdout or --diff without creating a development area."
 )]
 pub(crate) struct Options {
@@ -43,6 +46,14 @@ pub(crate) struct Options {
     #[arg(long = "from-dir", group = "source", value_name = "DIR", value_hint = clap::ValueHint::DirPath,
         conflicts_with_all = ["build_system", "comments", "force", "skip_existing"])]
     from_dir: Option<PathBuf>,
+    /// Fetch a crate from crates.io and generate authoring TOML.
+    #[arg(long = "from-crate", group = "source", value_name = "CRATE[@VERSION]",
+        conflicts_with_all = ["build_system", "comments", "force", "skip_existing"])]
+    from_crate: Option<String>,
+    /// Fetch a package from `PyPI` and generate authoring TOML.
+    #[arg(long = "from-pypi", group = "source", value_name = "PACKAGE[@VERSION]",
+        conflicts_with_all = ["build_system", "comments", "force", "skip_existing"])]
+    from_pypi: Option<String>,
     /// Build system whose defaults and requirements seed the template.
     #[arg(long, value_parser = clap::builder::PossibleValuesParser::new(crate::profile::buildsystems::systems()))]
     build_system: Option<String>,
@@ -67,6 +78,12 @@ enum Comments {
 
 pub(crate) fn run(options: &Options) -> Result<(), NewError> {
     let workspace = workspace::discover().map_err(NewError::Workspace)?;
+    if let Some(input) = &options.from_crate {
+        return takopack::from_cargo(options, &workspace, input);
+    }
+    if let Some(input) = &options.from_pypi {
+        return takopack::from_pypi(options, &workspace, input);
+    }
     if let Some(path) = &options.from_spec {
         return spec_import::run(options, &workspace, path, false);
     }

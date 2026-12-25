@@ -1,0 +1,62 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
+# SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
+# SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+#
+# End-to-end TakoPack integration demo: online source -> authoring TOML -> SPEC.
+# Usage: scripts/takopack-demo [OUTPUT_DIR]
+# Set RUYIPACK to select a different ruyipack binary.
+
+set -eu
+
+ruyipack=${RUYIPACK:-ruyipack}
+if ! command -v "$ruyipack" >/dev/null 2>&1; then
+  echo "ruyipack not found: set RUYIPACK to the binary path" >&2
+  exit 1
+fi
+case "$ruyipack" in
+  */*) ruyipack=$(cd "$(dirname "$ruyipack")" && pwd)/$(basename "$ruyipack") ;;
+esac
+
+if [ "$#" -gt 1 ]; then
+  echo "usage: $0 [OUTPUT_DIR]" >&2
+  exit 2
+fi
+if [ "$#" -eq 1 ]; then
+  root=$1
+  mkdir -p "$root"
+  if [ -n "$(ls -A "$root")" ]; then
+    echo "OUTPUT_DIR must be empty: $root" >&2
+    exit 1
+  fi
+else
+  root=$(mktemp -d "${TMPDIR:-/tmp}/ruyipack-takopack-demo.XXXXXX")
+fi
+
+printf '[user]\n\tname = Zephyr Du\n\temail = zhonghang.or@isrc.iscas.ac.cn\n' > "$root/gitconfig"
+mkdir "$root/workspace"
+cd "$root/workspace"
+
+# ruyipack init reads the global Git identity. Keep the demo identity isolated.
+GIT_CONFIG_GLOBAL="$root/gitconfig" "$ruyipack" init .
+for item in \
+  "serde --from-crate serde@1.0.228" \
+  "itoa --from-crate itoa@1.0.17" \
+  "requests --from-pypi requests@2.32.3" \
+  "packaging --from-pypi packaging@24.2"
+do
+  # Split the fixed demo arguments without evaluating them as shell input.
+  work=${item%% *}
+  source=${item#* }
+  GIT_CONFIG_GLOBAL="$root/gitconfig" "$ruyipack" new "$work" $source
+  GIT_CONFIG_GLOBAL="$root/gitconfig" "$ruyipack" gen "$work" --apply --offline
+done
+
+printf '\nGenerated authoring TOML and SPEC files under %s/workspace/work:\n' "$root"
+for work in serde itoa requests packaging; do
+  find "$root/workspace/work/$work" -maxdepth 1 -name '*.toml' -not -name '.config.toml' -not -name 'baseline.toml' -print
+  find "$root/workspace/work/$work" -path '*/recipe/SPECS/*/*.spec' -print
+done | sed 's/^/  /'
+printf '\nPreview a recipe with:\n  cd %s/workspace && %s open <WORK> --authoring\n' "$root" "$ruyipack"

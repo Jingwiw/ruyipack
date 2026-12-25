@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
 // SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
 // SPDX-FileContributor: Jingwiw <wangjingwei@iscas.ac.cn>
+// SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
 //
 // SPDX-License-Identifier: MulanPSL-2.0
 
@@ -49,6 +50,12 @@ pub(crate) fn render(manifest: &Manifest, profile: &Profile) -> String {
         &manifest.package.body.provides,
         column,
     );
+    for statement in &manifest.package.statements {
+        writeln!(output, "{statement}").expect("writing to a String cannot fail");
+    }
+    if !manifest.package.statements.is_empty() {
+        output.push('\n');
+    }
 
     output.push_str("%description\n");
     output.push_str(manifest.package.body.description.trim_end_matches('\n'));
@@ -125,6 +132,13 @@ fn render_preamble(output: &mut String, manifest: &Manifest, profile: &Profile) 
     output.push_str("#\n# SPDX-License-");
     writeln!(output, "Identifier: {}\n", profile.spec_license)
         .expect("writing to a String cannot fail");
+
+    for (name, value) in &header.globals {
+        writeln!(output, "%global {name} {value}").expect("writing to a String cannot fail");
+    }
+    if !header.globals.is_empty() {
+        output.push('\n');
+    }
 
     let column = profile.preamble_value_column;
     write_tag(output, "Name:", &manifest.package.name, column);

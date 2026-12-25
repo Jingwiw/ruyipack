@@ -1,0 +1,107 @@
+# SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
+# SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
+# SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
+[spec]
+copyright-years = "2026"
+contributors = ["Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>"]
+
+[spec.globals]
+crate_name = "serde"
+full_version = "1.0.228"
+pkgname = "serde-1"
+
+[package]
+name = "rust-serde-1"
+version = "1.0.228"
+summary = 'Rust crate "serde"'
+license = "MIT OR Apache-2.0"
+url = "https://serde.rs"
+description = 'Source code for takopackized Rust crate "serde"'
+requires = ["crate(serde-core-1/result) >= 1.0.228"]
+provides = ["crate(%{pkgname}) = %{version}"]
+noarch = true
+
+[package.vcs]
+git = "https://github.com/serde-rs/serde"
+
+[package.files]
+entries = ["%{_datadir}/cargo/registry/%{crate_name}-%{version}/"]
+
+[sources.0]
+url = "https://static.crates.io/crates/serde/serde-1.0.228.crate#/rust-serde-1-1.0.228.tar.gz"
+sha256 = "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e"
+
+[build]
+system = "rustcrates"
+
+[build-requires]
+rpm = ["rust-rpm-macros"]
+
+[subpackages."rust-serde-1+alloc"]
+full-name = true
+summary = 'Generic serialization/deserialization framework - feature "alloc"'
+description = 'This metapackage enables feature "alloc" for the Rust serde crate, by pulling in any additional dependencies needed by that feature.'
+requires = [
+    "crate(%{pkgname}) = %{version}",
+    "crate(serde-core-1/alloc) >= 1.0.228",
+    "crate(serde-core-1/result) >= 1.0.228",
+]
+provides = ["crate(%{pkgname}/alloc) = %{version}"]
+
+[subpackages."rust-serde-1+rc"]
+full-name = true
+summary = 'Generic serialization/deserialization framework - feature "rc"'
+description = 'This metapackage enables feature "rc" for the Rust serde crate, by pulling in any additional dependencies needed by that feature.'
+requires = [
+    "crate(%{pkgname}) = %{version}",
+    "crate(serde-core-1/rc) >= 1.0.228",
+    "crate(serde-core-1/result) >= 1.0.228",
+]
+provides = ["crate(%{pkgname}/rc) = %{version}"]
+
+[subpackages."rust-serde-1+serde-derive"]
+full-name = true
+summary = 'Generic serialization/deserialization framework - feature "serde_derive" and 1 more'
+description = """
+This metapackage enables feature "serde_derive" for the Rust serde crate, by pulling in any additional dependencies needed by that feature.
+
+Additionally, this package also provides the "derive" feature."""
+requires = [
+    "crate(%{pkgname}) = %{version}",
+    "crate(serde-derive-1/default) >= 1.0.0",
+]
+provides = [
+    "crate(%{pkgname}/derive) = %{version}",
+    "crate(%{pkgname}/serde-derive) = %{version}",
+]
+
+[subpackages."rust-serde-1+std"]
+full-name = true
+summary = 'Generic serialization/deserialization framework - feature "std" and 1 more'
+description = """
+This metapackage enables feature "std" for the Rust serde crate, by pulling in any additional dependencies needed by that feature.
+
+Additionally, this package also provides the "default" feature."""
+requires = [
+    "crate(%{pkgname}) = %{version}",
+    "crate(serde-core-1/result) >= 1.0.228",
+    "crate(serde-core-1/std) >= 1.0.228",
+]
+provides = [
+    "crate(%{pkgname}/default) = %{version}",
+    "crate(%{pkgname}/std) = %{version}",
+]
+
+[subpackages."rust-serde-1+unstable"]
+full-name = true
+summary = 'Generic serialization/deserialization framework - feature "unstable"'
+description = 'This metapackage enables feature "unstable" for the Rust serde crate, by pulling in any additional dependencies needed by that feature.'
+requires = [
+    "crate(%{pkgname}) = %{version}",
+    "crate(serde-core-1/result) >= 1.0.228",
+    "crate(serde-core-1/unstable) >= 1.0.228",
+]
+provides = ["crate(%{pkgname}/unstable) = %{version}"]

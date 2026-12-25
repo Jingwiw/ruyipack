@@ -2,6 +2,7 @@
 SPDX-FileCopyrightText: (C) 2026 Institute of Software, Chinese Academy of Sciences (ISCAS)
 SPDX-FileCopyrightText: (C) 2026 openRuyi Project Contributors
 SPDX-FileContributor: Jingwiw <wangjingwei@iscas.ac.cn>
+SPDX-FileContributor: Zephyr Du <zhonghang.or@isrc.iscas.ac.cn>
 
 SPDX-License-Identifier: MulanPSL-2.0
 -->
@@ -67,14 +68,21 @@ ruyipack new example --build-system cmake
 ruyipack new review --from-toml existing-authoring.toml
 ruyipack new review --from-dir /path/to/SPECS/ed
 ruyipack new spec-only --from-spec /path/to/SPECS/ed/ed.spec
+ruyipack new serde --from-crate serde@1.0.228
+ruyipack new requests --from-pypi requests@2.32.3
 ```
 
 `--from-toml` copies an existing RuyiPack authoring TOML verbatim, including comments.
 Its `package.name`, when present, supplies PKG.
 Partial TOML is accepted; `gen` validates recipe facts.
-This is not an importer for Cargo.toml or upstream metadata.
+`--from-toml` is not an importer for Cargo.toml or upstream metadata.
+`--from-crate` and `--from-pypi` do import upstream metadata: TakoPack language
+frontends fetch and parse the online source, and RuyiPack writes authoring TOML.
+They require a new WORK and network access. NAME or NAME@VERSION selects the
+input; the generated package facts, Source URL and SHA-256 are a reviewable
+snapshot, not a build proof.
 
-WORK names the development area. The three `--from-*` options are mutually exclusive input sources.
+WORK names the development area. The `--from-*` options are mutually exclusive input sources.
 Without a source, PKG defaults to WORK. TOML supplies `package.name`; SPEC sources supply the filename stem, not the parent directory or evaluated Name.
 `--pkgname` overrides only the package directory binding. It does not choose a SPEC or rewrite imported facts; a conflicting TOML `package.name` is rejected.
 Existing WORK bindings cannot be changed by repeating `--pkgname` on another command.
@@ -98,7 +106,7 @@ Directory imports use the directory basename; SPEC-only imports use the filename
 Original SPEC bytes are retained until publication.
 Literal script, URL and Patch strings are never mass-renamed.
 TOML imports stay verbatim and reject a conflicting `--pkgname`.
-Original inputs are not modified or synchronized afterward. `--build-system` and `--comments` are scaffold-only options. `new` never downloads source materials.
+Original inputs are not modified or synchronized afterward. `--build-system` and `--comments` are scaffold-only options. Apart from the explicit `--from-crate` and `--from-pypi` imports, `new` does not download source materials.
 
 `--stdout` and `--diff` preview without creating WORK.
 Ordinary scaffold/TOML output conflicts use `--force` or `--skip-existing`; neither changes WORK's binding or kind. `gen --apply` publishes to the selected recipe directory. `edit`, `check`, `build` and `open` consume that same directory, independent of Git.
